@@ -18,9 +18,9 @@ import { Button } from "@nyssance/shadcn/vega/components/ui/button"
 Or use official examples' `@/` imports through the shared Vite resolver:
 
 ```ts
+import { reui } from "@nyssance/reui/vite"
 // vite.config.ts
 import { defineConfig } from "vite"
-import { reui } from "@nyssance/reui/vite"
 
 export default defineConfig({ plugins: [reui()] })
 ```
@@ -31,11 +31,7 @@ The resolver checks your `src` first, then ReUI, then shadcn. Replace a broad `@
 {
   "compilerOptions": {
     "paths": {
-      "@/*": [
-        "./src/*",
-        "./node_modules/@nyssance/reui/dist/vega/*",
-        "./node_modules/@nyssance/shadcn/dist/vega/*"
-      ]
+      "@/*": ["./src/*", "./node_modules/@nyssance/reui/dist/vega/*", "./node_modules/@nyssance/shadcn/dist/vega/*"]
     }
   }
 }

@@ -1,8 +1,9 @@
-import { relativeSpecifier } from "./paths"
 // Builds every style of every package. Registry sources keep their standard `@/` aliases; they resolve to the
 // same style inside the package.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { dirname, join, relative, resolve, sep } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
+
+import { relativeSpecifier } from "./paths"
 
 const repo = resolve(import.meta.dirname, "..")
 const check = process.argv.includes("--check")
@@ -117,8 +118,7 @@ for (const name of ["reui"]) {
             const mapped = specifier.startsWith("@/") ? target(specifier.slice(2)) : undefined
             if (mapped?.external) return `${lead}"${mapped.path}"`
             const resolved = mapped?.path ?? resolve(dirname(file), specifier)
-            let path = relativeSpecifier(file, resolved)
-              .replace(/\.tsx?$/, ".js")
+            let path = relativeSpecifier(file, resolved).replace(/\.tsx?$/, ".js")
             if (!path.endsWith(".js") && !path.endsWith(".css")) path += ".js"
             if (!path.startsWith(".")) path = `./${path}`
             return `${lead}"${path}"`

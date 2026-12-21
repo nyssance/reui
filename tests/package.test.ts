@@ -1,9 +1,18 @@
 import { expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join, relative, resolve } from "node:path"
 
-import { build, normalizePath } from "vite"
+import { build, normalizePath, type UserConfig } from "vite"
 
 import { reui as shadcn } from "../packages/reui/dist/vite.js"
 
@@ -15,8 +24,11 @@ function walk(dir: string): string[] {
 }
 
 test("every ReUI source has built JS and declarations with resolved imports", async () => {
-  for (const source of walk(join(pkg, "src/vega")).filter(f => /\.tsx?$/.test(f))) {
-    const name = relative(join(pkg, "src/vega"), source).split(/[\\/]/).join("/").replace(/\.tsx?$/, "")
+  for (const source of walk(join(pkg, "src/vega")).filter((f) => /\.tsx?$/.test(f))) {
+    const name = relative(join(pkg, "src/vega"), source)
+      .split(/[\\/]/)
+      .join("/")
+      .replace(/\.tsx?$/, "")
     const js = readFileSync(join(pkg, "dist/vega", name + ".js"), "utf8")
     const dts = readFileSync(join(pkg, "dist/vega", name + ".d.ts"), "utf8")
     expect(js).not.toMatch(/["']@\//)
@@ -66,8 +78,10 @@ test("the dependency scan sees the package specifier the dev server resolves", a
     mkdirSync(join(app, "node_modules/@nyssance"), { recursive: true })
     symlinkSync(pkg, join(app, "node_modules/@nyssance/reui"), "junction")
     const plugin = shadcn({ style: "vega", src: join(app, "src") })
-    const config = (plugin.config as () => { optimizeDeps: { rolldownOptions: { plugins: { resolveId: Function }[] } } })()
-    const [scan] = config.optimizeDeps.rolldownOptions.plugins
+    const { optimizeDeps } = (plugin.config as () => UserConfig)()
+    const [scan] = optimizeDeps!.rolldownOptions!.plugins as {
+      resolveId: (this: unknown, id: string, importer?: string, options?: object) => unknown
+    }[]
     const requests: string[] = []
     const context = {
       resolve: async (id: string) => {
@@ -123,8 +137,9 @@ test("registry snapshot covers every allowlisted entry without shadcn copies", (
   const names: string[] = JSON.parse(readFileSync(resolve(pkg, "../../registry-items.json"), "utf8"))
   const sources = walk(join(pkg, "src/vega"))
   expect(sources).toHaveLength(names.length)
-  for (const name of names) expect(sources.some(f => f.endsWith(`/` + name + ".tsx") || f.endsWith(`\\` + name + ".tsx"))).toBe(true)
-  expect(sources.every(f => f.includes("reui"))).toBe(true)
+  for (const name of names)
+    expect(sources.some((f) => f.endsWith(`/` + name + ".tsx") || f.endsWith(`\\` + name + ".tsx"))).toBe(true)
+  expect(sources.every((f) => f.includes("reui"))).toBe(true)
 })
 
 test("grid submodules import their shared context instead of embedding a copy", () => {

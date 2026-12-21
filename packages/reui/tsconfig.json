@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // src is the unmodified upstream registry snapshot (registry.json pins each file's hash).
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  }
+}

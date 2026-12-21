@@ -1,0 +1,10 @@
+{
+  "extends": "@nyssance/tsconfig",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["bun"],
+    "paths": {
+      "@/*": ["./packages/reui/src/vega/*", "./packages/reui/node_modules/@nyssance/shadcn/dist/vega/*"]
+    }
+  }
+}

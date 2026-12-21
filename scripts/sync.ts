@@ -1,8 +1,9 @@
-// Reproducible public registry snapshot. No credentials, paid registry or retries.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join, resolve, relative, sep, basename } from "node:path"
 import { createHash } from "node:crypto"
+// Reproducible public registry snapshot. No credentials, paid registry or retries.
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { basename, join, relative, resolve, sep } from "node:path"
+
 import { keepHigher } from "./ranges"
 
 const root = resolve(import.meta.dirname, "..")
@@ -15,22 +16,28 @@ function run(args: string[]) {
   if (result.exitCode) throw new Error(`Command failed (${result.exitCode}): bun ${args.join(" ")}`)
 }
 function walk(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]
+  )
 }
 try {
   if (supplied < 0) {
     mkdirSync(join(scratch, "src"))
-    writeFileSync(join(scratch, "package.json"), JSON.stringify({ name: "reui-sync", private: true, type: "module", packageManager: "bun@1.4.4" }))
+    writeFileSync(join(scratch, "package.json"), JSON.stringify({ name: "reui-sync", private: true, type: "module" }))
     cpSync(join(root, "registry-config.json"), join(scratch, "components.json"))
-    writeFileSync(join(scratch, "tsconfig.json"), JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } }))
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } })
+    )
     writeFileSync(join(scratch, "src/index.css"), '@import "tailwindcss";\n')
     run(["add", "react", "react-dom"])
-    run(["x", "--bun", "shadcn@4.23.0", "add", ...names.map(n => `@reui/${n}`), "--yes", "--overwrite"])
+    run(["x", "--bun", "shadcn@4.23.0", "add", ...names.map((n) => `@reui/${n}`), "--yes", "--overwrite"])
   }
   const source = join(scratch, "src/components/reui")
   const files = walk(source)
   for (const name of names) {
-    if (!files.some(f => basename(f).replace(/\.tsx?$/, "") === name)) throw new Error(`Missing registry entry: ${name}`)
+    if (!files.some((f) => basename(f).replace(/\.tsx?$/, "") === name))
+      throw new Error(`Missing registry entry: ${name}`)
   }
   const versions = JSON.parse(readFileSync(join(scratch, "package.json"), "utf8")).dependencies
   const manifest = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"))
@@ -50,7 +57,27 @@ try {
     Object.entries(keepHigher(dependencies, manifest.dependencies)).sort(([a], [b]) => a.localeCompare(b))
   )
   writeFileSync(join(pkg, "package.json"), JSON.stringify(manifest, null, 2) + "\n")
-  writeFileSync(join(pkg, "registry.json"), JSON.stringify({ upstreamVersion: manifest.version, versionSource: "https://github.com/keenthemes/reui/blob/main/package.json", registry: "https://reui.io/r/{style}/{name}.json", style: "base-vega", cli: "shadcn@4.23.0", items: names, files: Object.fromEntries(files.map(f => [relative(join(scratch, "src"), f).split(sep).join("/"), createHash("sha256").update(readFileSync(f)).digest("hex")])) }, null, 2) + "\n")
+  writeFileSync(
+    join(pkg, "registry.json"),
+    JSON.stringify(
+      {
+        upstreamVersion: manifest.version,
+        versionSource: "https://github.com/keenthemes/reui/blob/main/package.json",
+        registry: "https://reui.io/r/{style}/{name}.json",
+        style: "base-vega",
+        cli: "shadcn@4.23.0",
+        items: names,
+        files: Object.fromEntries(
+          files.map((f) => [
+            relative(join(scratch, "src"), f).split(sep).join("/"),
+            createHash("sha256").update(readFileSync(f)).digest("hex")
+          ])
+        )
+      },
+      null,
+      2
+    ) + "\n"
+  )
   console.log(`Synced ${names.length} registry entries, ${files.length} source files.`)
 } finally {
   if (supplied < 0) rmSync(scratch, { recursive: true, force: true })

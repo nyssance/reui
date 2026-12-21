@@ -46,9 +46,9 @@ test("the vite plugin prefers the application's own file, then the package", asy
     const plugin = shadcn({ style: "vega", src: join(app, "src") })
     const requests: string[] = []
     const context = {
-      resolve: async (id: string) => {
+      resolve: (id: string) => {
         requests.push(id)
-        return { id: `/resolved/${id}` }
+        return Promise.resolve({ id: `/resolved/${id}` })
       }
     }
     const resolveId = plugin.resolveId as (this: unknown, id: string, importer?: string, options?: object) => unknown
@@ -84,9 +84,9 @@ test("the dependency scan sees the package specifier the dev server resolves", a
     }[]
     const requests: string[] = []
     const context = {
-      resolve: async (id: string) => {
+      resolve: (id: string) => {
         requests.push(id)
-        return { id, external: true }
+        return Promise.resolve({ id, external: true })
       }
     }
     expect(await scan.resolveId.call(context, "@/components/reui/badge", "/app/src/main.tsx", {})).toEqual({
@@ -126,7 +126,9 @@ test("alias and relative imports share the same store in a Vite build", async ()
     const entry = output.output.find((output) => output.type === "chunk" && output.isEntry)
     if (!entry || entry.type !== "chunk") throw new Error("Missing entry chunk")
     expect(Object.keys(entry.modules).filter((id) => id.endsWith("store.ts"))).toHaveLength(1)
-    const module = await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString("base64")}`)
+    const module = (await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString("base64")}`)) as {
+      stuck: boolean
+    }
     expect(module.stuck).toBe(false)
   } finally {
     rmSync(app, { recursive: true, force: true })
@@ -134,7 +136,7 @@ test("alias and relative imports share the same store in a Vite build", async ()
 })
 
 test("registry snapshot covers every allowlisted entry without shadcn copies", () => {
-  const names: string[] = JSON.parse(readFileSync(resolve(pkg, "../../registry-items.json"), "utf8"))
+  const names = JSON.parse(readFileSync(resolve(pkg, "../../registry-items.json"), "utf8")) as string[]
   const sources = walk(join(pkg, "src/vega"))
   expect(sources).toHaveLength(names.length)
   for (const name of names)

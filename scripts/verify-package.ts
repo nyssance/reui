@@ -10,7 +10,7 @@ function run(args: string[], cwd: string) {
 }
 try {
   run(["pm", "pack", "--destination", scratch], join(root, "packages/reui"))
-  const manifest = JSON.parse(readFileSync(join(root, "packages/reui/package.json"), "utf8"))
+  const manifest = JSON.parse(readFileSync(join(root, "packages/reui/package.json"), "utf8")) as { version: string }
   const archive = join(scratch, `nyssance-reui-${manifest.version}.tgz`)
   writeFileSync(
     join(scratch, "package.json"),
@@ -35,7 +35,9 @@ try {
     )
   )
   run(["install"], scratch)
-  const snapshot = JSON.parse(readFileSync(join(root, "packages/reui/registry.json"), "utf8"))
+  const snapshot = JSON.parse(readFileSync(join(root, "packages/reui/registry.json"), "utf8")) as {
+    files: Record<string, string>
+  }
   const files = Object.keys(snapshot.files)
   const imports = files
     .map((f, i) => `import * as entry${i} from "@nyssance/reui/vega/${f.replace(/\.tsx?$/, "")}"`)

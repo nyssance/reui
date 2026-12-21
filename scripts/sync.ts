@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, "..")
 const pkg = join(root, "packages/reui")
 const supplied = process.argv.indexOf("--from")
 const scratch = supplied >= 0 ? resolve(process.argv[supplied + 1]) : mkdtempSync(join(tmpdir(), "reui-sync-"))
-const names: string[] = JSON.parse(readFileSync(join(root, "registry-items.json"), "utf8"))
+const names = JSON.parse(readFileSync(join(root, "registry-items.json"), "utf8")) as string[]
 function run(args: string[]) {
   const result = Bun.spawnSync([process.execPath, ...args], { cwd: scratch, stdout: "inherit", stderr: "inherit" })
   if (result.exitCode) throw new Error(`Command failed (${result.exitCode}): bun ${args.join(" ")}`)
@@ -39,8 +39,14 @@ try {
     if (!files.some((f) => basename(f).replace(/\.tsx?$/, "") === name))
       throw new Error(`Missing registry entry: ${name}`)
   }
-  const versions = JSON.parse(readFileSync(join(scratch, "package.json"), "utf8")).dependencies
-  const manifest = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"))
+  const { dependencies: versions } = JSON.parse(readFileSync(join(scratch, "package.json"), "utf8")) as {
+    dependencies: Record<string, unknown>
+  }
+  const manifest = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8")) as {
+    version: string
+    dependencies: Record<string, string>
+    [field: string]: unknown
+  }
   const dependencies: Record<string, string> = { "@nyssance/shadcn": "^4.23.4" }
   // Keep all registry-declared dependencies, including type-only imports.
   for (const [name, raw] of Object.entries(versions)) {

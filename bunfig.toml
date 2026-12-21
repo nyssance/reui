@@ -16,6 +16,7 @@ options = { tabWidth = 4 }
 typeAware = true
 typeCheck = true
 ignorePatterns = [
+    "packages/reui/src/**",
     "**/node_modules/**",
     "**/dist/**",
     "**/build/**",
